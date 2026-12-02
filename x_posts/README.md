@@ -8,9 +8,10 @@ Follow public posts from one X account on your Nunc timeline, with the original 
 - Post titles of up to 64 characters, with the complete retrieved text in notes
 - Post images when available and direct links to X
 - Publication times displayed in your local time zone
+- Direct HTML retrieval with separate handling of post text and quoted context
 - Account-specific caches that expire at local midnight
 - Merge posts by ID and preserve cached posts on empty, partial, or failed responses
-- Refresh every 15 minutes with cached posts or every 5 minutes without posts
+- Refresh every 15 minutes with cached posts; retry uncached retrieval failures on the next plugin execution
 
 ### Configuration
 
@@ -23,8 +24,7 @@ Follow public posts from one X account on your Nunc timeline, with the original 
 
 1. Open the account's X profile, for example `https://x.com/thsottiaux`.
 2. Copy the username from the URL and enter it in `username`.
-3. Configure the Jina crawler service in Nunc.
-4. Enable Network, Crawler, and Storage permissions for the plugin.
+3. Enable Network and Storage permissions for the plugin. No crawler service is required.
 
 To follow another account, duplicate the plugin and change its username. To use `aiTitle`, configure General AI in Nunc and enable the plugin's AI permission. The plugin declares AI permission for this optional feature; when `aiTitle` is `false`, it makes no AI requests. AI Decision permission is not required.
 
@@ -38,25 +38,34 @@ Complete retrieved post text
 
 The account prefix and ellipsis do not count toward the 64-character limit. Titles are counted by Unicode code point. Short posts appear in full in both the title and notes. Click the event to open the original post on X.
 
-With `aiTitle` enabled, the generated title replaces the text after `@username ·`, retaining the 64-character limit and complete notes. Missing titles are generated in one batch per refresh. Successful titles are cached by account, app language, and exact post text until local midnight. Failed or invalid responses fall back to the original text and can be retried on a later refresh. AI calls use your configured service and are subject to its costs and the plugin execution timeout.
+With `aiTitle` enabled, the generated title replaces the text after `@username ·`, retaining the 64-character limit and complete notes. Quoted posts are labeled separately, and title generation prioritizes the author's own statement over quoted schedules. Missing titles are generated in one batch per refresh. Successful titles are cached by account, app language, and exact post text until local midnight. Failed or invalid responses fall back to the original text and can be retried on a later refresh. AI calls use your configured service and are subject to its costs and the plugin execution timeout.
 
 ### Notes
 
 - Retains up to 30 recent posts exposed by the public profile; this is not a complete timeline or permanent archive.
 - Long posts may be truncated by X before retrieval.
-- Skips other authors and replies identified by the page's English “Replying to” label. Reply detection can vary with page format.
-- Login restrictions or page changes may prevent retrieval. Failures are logged, and existing cached posts remain available until midnight. If no posts are cached, no events are returned.
+- Skips other authors and replies identified by the page's reply-context marker. Reply detection can vary with page format.
+- Login restrictions or page changes may prevent retrieval. Failures are logged, and existing cached posts remain available until midnight. If no posts are cached, retrieval or parsing failures are reported as errors.
 
 ### Changelog
 
+#### v0.2.4
+
+- Parse public profile HTML directly, retaining post IDs and original publication times.
+- Handle nested quoted posts without mixing navigation, scripts, or interaction counts into notes.
+- Label quoted context and prioritize the author's own statement when generating AI titles.
+- Refresh the post and title cache namespaces, retaining account isolation and local-midnight expiry.
+- Report retrieval and parsing failures when no cached posts are available.
+- Remove the crawler service requirement; Network and Storage remain required.
+
 #### v0.2.3
 
-- 新增可选 `attribution`，使用X 账号，显示为「插件名称（归属）· 扩展插件」；保留原有标题、正文及来源字段，兼容旧版 Nunc。
-- 人名或账号归属统一使用单个 `@` 前缀，清理已有前导符号及空白，空值不显示归属。
+- Add optional account attribution while preserving the existing title, notes, and source fields for older Nunc versions.
+- Normalize account attribution to a single `@` prefix and omit empty values.
 
-### v0.2.2
+#### v0.2.2
 
-- 补齐 i18n 文案，新增德语、西班牙语、法语、葡萄牙语和俄语支持。
+- Add German, Spanish, French, Portuguese, and Russian runtime messages.
 
 #### v0.2.1
 
