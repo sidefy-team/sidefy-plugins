@@ -66,6 +66,10 @@ CoinGecko API: `https://api.coingecko.com/api/v3/simple/price`
 
 ## Changelog
 
+### v1.1.7
+
+- Add the coin symbol as optional event attribution, displayed in parentheses next to the plugin name.
+
 ### v1.1.6
 
 - Remove stale labels and notices while retaining full update timestamps.

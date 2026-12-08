@@ -52,6 +52,10 @@ Enable **Network** permission. Storage, AI, AI Decision, and Crawler permissions
 
 ## Changelog
 
+### v1.0.8
+
+- Add the stock code as optional event attribution, displayed in parentheses next to the plugin name.
+
 ### v1.0.7
 
 - Add separators between paired quote fields and remove the delay notice from event details.

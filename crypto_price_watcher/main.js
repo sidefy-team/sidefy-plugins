@@ -200,6 +200,7 @@ function fetchEvents(config) {
             }
 
             events.push({
+                attribution: symbol,
                 title: title,
                 startDate: sidefy.date.format(eventDate.getTime() / 1000),
                 endDate: sidefy.date.format(eventDate.getTime() / 1000),

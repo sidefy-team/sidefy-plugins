@@ -52,6 +52,7 @@ function fetchEvents(config) {
             sidefy.i18n(I18N_SOURCE)
         ];
         events.push({
+            attribution: code,
             title: fields[1] + " (" + code + ") " + fields[3] + " " + currency + " · " + signed(percent) + "%",
             notes: notes.join("\n"),
             startDate: stamp, endDate: stamp,
