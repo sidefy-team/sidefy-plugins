@@ -15,7 +15,7 @@ A Nunc plugin that monitors cryptocurrency prices via CoinGecko API and shows al
 | Parameter | Type | Default | Description | Example |
 |-----------|------|---------|-------------|---------|
 | `tokens` | string | `bitcoin,ethereum` | CoinGecko token IDs, comma-separated | `solana,bitcoin,ethereum` |
-| `interval_minutes` | number | `15` | Minimum interval in minutes between API calls. Price data is cached for this duration. | `interval_minutes = 15` |
+| `interval_minutes` | number | `15` | Normal refresh interval in minutes after a complete response. | `interval_minutes = 15` |
 | `{token}_alert_below` | number | (Optional) | Manually add this key. Alert when price drops below this value. | `solana_alert_below = 150` |
 | `{token}_alert_above` | number | (Optional) | Manually add this key. Alert when price rises above this value. | `solana_alert_above = 250` |
 | `{token}_alert_change_pct` | number | (Optional) | Manually add this key. Alert when 24h change exceeds this absolute percentage. | `solana_alert_change_pct = 10` |
@@ -51,7 +51,7 @@ Alerts stay visible for as long as the condition is true. Empty, nonnumeric, non
 
 Prices use two decimal places at or above $1 and four significant digits below $1; very small prices use scientific notation. Notes show the full local update date and time.
 
-Failed requests and unknown token IDs respect the configured retry interval. Adding a token triggers an immediate refresh. Alert labels follow the app language.
+After a failed or incomplete request, the plugin retries the next time it runs at least one minute later. Cached quotes remain visible with their original update times. If no quote is available for any configured token, the plugin reports an error. Adding a token triggers an immediate refresh. Alert labels follow the app language.
 
 ## How to Find CoinGecko Token IDs
 
@@ -65,6 +65,10 @@ Failed requests and unknown token IDs respect the configured retry interval. Add
 CoinGecko API: `https://api.coingecko.com/api/v3/simple/price`
 
 ## Changelog
+
+### v1.1.8
+
+- Retry failed or incomplete price requests sooner, keep cached quotes, and report an error when no quotes are available.
 
 ### v1.1.7
 

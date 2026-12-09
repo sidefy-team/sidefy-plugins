@@ -1,6 +1,7 @@
 // Crypto Price Monitor - fetches price data via CoinGecko API
 var STORAGE_KEY = "crypto_watcher_state";
 var CHANGE_WINDOW = "24h";
+var RETRY_INTERVAL_MS = 60 * 1000;
 
 function fetchEvents(config) {
     var events = [];
@@ -65,7 +66,13 @@ function fetchEvents(config) {
         });
 
         var age = nowTs - state.attemptedAt;
-        var needFetch = !(state.attemptedAt > 0 && age >= 0 && age < intervalMinutes * 60000);
+        var missingQuote = tokens.some(function (id) {
+            var coin = state.coins[id];
+            return !coin || thresholdNumber(coin.price) === null;
+        });
+        var lastFetchIncomplete = state.attemptedAt > state.fetchedAt || missingQuote;
+        var waitMs = lastFetchIncomplete ? RETRY_INTERVAL_MS : intervalMinutes * 60000;
+        var needFetch = !(state.attemptedAt > 0 && age >= 0 && age < waitMs);
         if (!needFetch) {
             for (var i = 0; i < tokens.length; i++) {
                 if (state.tokens.indexOf(tokens[i]) === -1) {
@@ -84,6 +91,7 @@ function fetchEvents(config) {
                 var response = sidefy.http.get(url, headers);
                 if (response) {
                     var data = typeof response === "string" ? JSON.parse(response) : response;
+                    var updatedCount = 0;
                     if (data && typeof data === "object") {
                         for (var j = 0; j < tokens.length; j++) {
                             var id = tokens[j];
@@ -99,8 +107,13 @@ function fetchEvents(config) {
                                 updatedAt: validTimestamp(item.last_updated_at, nowTs),
                                 symbolResolved: prev.symbolResolved || false
                             };
+                            updatedCount++;
                         }
+                    }
+                    if (updatedCount === tokens.length) {
                         state.fetchedAt = nowTs;
+                    } else {
+                        sidefy.log("CoinGecko returned " + updatedCount + "/" + tokens.length + " valid quotes; keeping cached quotes for missing tokens");
                     }
                 } else {
                     sidefy.log("CoinGecko API request failed; using cached coin state");
@@ -214,11 +227,15 @@ function fetchEvents(config) {
         });
 
         sidefy.storage.set(STORAGE_KEY, state);
-        sidefy.log("Fetched " + events.length + " crypto price entries");
+        sidefy.log("Returning " + events.length + " crypto price entries");
     } catch (err) {
         sidefy.log("CoinGecko API request failed: " + err.message);
+        throw err;
     }
 
+    if (events.length === 0) {
+        throw new Error(sidefy.i18n(I18N_NO_QUOTES) + tokens.join(", "));
+    }
     return events;
 }
 
@@ -263,6 +280,12 @@ function formatTimestamp(timestamp) {
 
 var I18N_ALERT = { zh: "提醒", en: "ALERT", ja: "アラート", ko: "알림" };
 var I18N_UNKNOWN = { zh: "暂无数据", en: "Unavailable", ja: "データなし", ko: "데이터 없음" };
+var I18N_NO_QUOTES = {
+    zh: "CoinGecko 未返回有效报价，也没有可用的缓存报价。币种：",
+    en: "CoinGecko returned no valid quotes and no cached quotes are available. Tokens: ",
+    ja: "CoinGecko から有効な価格を取得できず、キャッシュもありません。銘柄: ",
+    ko: "CoinGecko에서 유효한 시세를 가져오지 못했고 캐시된 시세도 없습니다. 토큰: "
+};
 
 var I18N_SOURCE = {
     zh: "数据来源：CoinGecko",
